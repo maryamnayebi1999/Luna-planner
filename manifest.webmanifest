@@ -1,0 +1,11 @@
+{
+  "name": "ماه بنفش | Purple Moon Planner",
+  "short_name": "ماه بنفش",
+  "description": "پلنر شخصی فارسی برای برنامه‌ریزی و مراقبت از خود",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100d17",
+  "theme_color": "#171020"
+}
