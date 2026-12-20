@@ -128,11 +128,15 @@
   renderer.domElement.addEventListener('webglcontextrestored',()=>{buildRoom(room);requestAnimationFrame(resize);},false);
   window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.speechSynthesis)window.speechSynthesis.cancel();else requestAnimationFrame(resize)});
   enter('library');animate();
-  window.PurpleWorld={enter,lunaCommand,setLunaVisible,speak,pose,getRoom:()=>room};
-  } catch(error) {
-    console.error('Purple Moon 3D initialization failed:', error);
-    showSceneError('ساخت محیط سه‌بعدی در این مرورگر ممکن نشد. مرورگر را به‌روز کن یا از دستگاه دیگری امتحان کن.');
-  }
+  window.PurpleWorld={enter,lunaCommand,setLunaVisible,speak,pose,getRoom:()=>} catch(error) {
+  console.error('PURPLE MOON 3D ERROR:', error);
+
+  const details = error?.message || String(error);
+
+  showSceneError(
+    'خطای واقعی: ' + details
+  );
+}
 
   function showSceneError(message){
     document.querySelectorAll('.scene-shell').forEach(shell=>{
