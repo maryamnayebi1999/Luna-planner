@@ -64,7 +64,7 @@
     g.userData.arms=arms;g.userData.baseY=0;g.position.set(1.65,0,1.1);g.scale.setScalar(.9);roomGroup.add(g);return g;
   }
   function buildRoom(type){
-    room=type;roomGroup.clear();baseRoom();
+    room=type;baseRoom();
     const wood=mat(palette.wood),purple=mat(palette.purple),pink=mat(palette.pink),gold=mat(palette.gold,.35,.4);
     if(type==='library'){
       addShelf(-2.5);addShelf(1.0);box(roomGroup,2.2,.3,1.2,0,.8,1.7,wood);cylinder(roomGroup,.08,.08,.9,-.6,1.25,1.7,gold);sphere(roomGroup,.22,0,1.5,1.7,mat(0x8ac6bc));
