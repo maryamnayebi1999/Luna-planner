@@ -1,13 +1,15 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
 (() => {
+  const THREE = window.THREE;
   const shells=[...document.querySelectorAll('.scene-shell')];
   if(!shells.length)return;
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
+  if(!THREE){showSceneError('کتابخانه سه‌بعدی بارگذاری نشد. اتصال اینترنت را بررسی و دوباره تلاش کن.');return;}
+  try {
+  const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'default',failIfMajorPerformanceCaveat:false,depth:true,stencil:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  if('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace=THREE.SRGBColorSpace;
+  else if('outputEncoding' in renderer && THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.domElement.setAttribute('aria-label','محیط سه‌بعدی تعاملی ماه بنفش');
   let scene,camera,activeShell,roomGroup,luna=null,room='library',frame=0,drag=null,raf=0;
   let yaw=0,ambient=null,voiceVolume=.8,pressedAt=null,selectedObject=null,raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
@@ -100,8 +102,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     for(let i=0;i<9;i++){const orb=sphere(roomGroup,.045,(Math.random()-.5)*8,1+Math.random()*3,(Math.random()-.5)*6,mat(i%2?0xe2b7ef:0xf2d99c,.3,.25));orb.userData.floatSeed=Math.random()*6}
   }
   function chooseShell(){const active=document.querySelector('.page.active');if(active){const own=active.querySelector('.scene-shell');if(own)return own}return document.querySelector('.scene-shell.home-scene')||shells[0]}
-  function resize(){if(!activeShell)return;const w=Math.max(280,activeShell.clientWidth),h=Math.max(220,activeShell.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-  function enter(type){const target=chooseShell();if(!target)return;activeShell=target;if(renderer.domElement.parentElement!==target){target.innerHTML='';target.appendChild(renderer.domElement)}buildRoom(type);resize();}
+  function resize(){if(!activeShell||!camera)return;const rect=activeShell.getBoundingClientRect();if(rect.width<2||rect.height<2)return;const w=Math.floor(rect.width),h=Math.floor(rect.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  let resizeObserver=null;
+  function enter(type){const target=chooseShell();if(!target)return;activeShell=target;if(renderer.domElement.parentElement!==target){target.innerHTML='';target.appendChild(renderer.domElement)}buildRoom(type);if(resizeObserver)resizeObserver.disconnect();if('ResizeObserver' in window){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(target)}requestAnimationFrame(resize)}
   function pose(command){if(!luna)return;const [left,right]=luna.userData.arms;left.rotation.set(0,0,0);right.rotation.set(0,0,0);if(command==='breathe'){left.rotation.z=-1.05;right.rotation.z=1.05}else if(command==='stretch'){left.rotation.z=-2.35;right.rotation.z=2.35}else if(command==='tree'){left.rotation.z=-1.35;right.rotation.z=1.35;luna.rotation.z=.04}else if(command==='relax'){left.rotation.z=-.2;right.rotation.z=.2}else if(command==='stop'){left.rotation.z=0;right.rotation.z=0;luna.rotation.z=0}luna.userData.pose=command;}
   function speak(text){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fa-IR';u.rate=.88;u.pitch=1.15;u.volume=voiceVolume;window.speechSynthesis.speak(u)}
   function lunaCommand(command){if(!luna){enter('yoga')}pose(command);const messages={breathe:'با من نفس بکش؛ چهار شماره دم، کمی مکث، و شش شماره بازدم.',stretch:'دست‌ها را به‌آرامی بالا ببر و بدون فشار، کشش را نگه دار.',tree:'اگر راحتی، وزن را روی یک پا منتقل کن؛ کنار دیوار تمرین کن تا تعادلت حفظ شود.',relax:'شانه‌ها را رها کن، فک را نرم کن و چند لحظه فقط استراحت کن.',stop:'حرکت را متوقف کردیم. هر وقت آماده بودی ادامه می‌دهیم.'};const msg=messages[command]||messages.relax;const box=document.getElementById('luna-message');if(box)box.textContent=msg;const status=document.querySelector('.luna-status');if(status)status.textContent=command==='stop'?'● متوقف':'● در حال همراهی';return msg;}
@@ -112,7 +115,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   function sceneHint(message){if(!activeShell)return;let tip=activeShell.querySelector('.scene-toast');if(!tip){tip=document.createElement('div');tip.className='scene-toast';activeShell.appendChild(tip)}tip.textContent=message;tip.classList.add('show');clearTimeout(tip._timer);tip._timer=setTimeout(()=>tip.classList.remove('show'),2600)}
   function interactAt(e){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(roomGroup.children,true);const hit=hits.find(h=>h.object.userData.action);if(!hit)return;const obj=hit.object;const action=obj.userData.action;if(action==='book'){selectedObject=obj;obj.userData.original=obj.position.clone();obj.userData.target=new THREE.Vector3(0,1.35,1.2);sceneHint('📖 کتاب از قفسه بیرون آمد؛ دوباره لمسش کن تا انتخابش کنی.')}else if(action==='cinema')sceneHint('🎬 پرده سینما انتخاب شد؛ فهرست فیلم‌هایت را در همین اتاق مدیریت کن.');else if(action==='gaming')sceneHint('🎮 کنسول و مانیتور گیمینگ آماده‌اند؛ بازی‌هایت را از فهرست مدیریت کن.');else if(action==='beauty')sceneHint('🌸 محصول انتخاب شد؛ موجودی و روتین را در آتلیه ثبت کن.')}
   renderer.domElement.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)interactAt(e);drag=null});renderer.domElement.addEventListener('pointercancel',()=>drag=null);
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-scene-go]');if(b){const sceneName=b.dataset.sceneGo;buildRoom(sceneName);room=sceneName;resize();}});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-scene-go]');if(b){enter(b.dataset.sceneGo);}});
   document.querySelectorAll('[data-luna]').forEach(b=>b.addEventListener('click',()=>{const msg=lunaCommand(b.dataset.luna);document.querySelectorAll('[data-luna]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.luna==='breathe'||b.dataset.luna==='stretch'||b.dataset.luna==='tree'||b.dataset.luna==='relax')speak(msg)}));
   document.getElementById('luna-speak')?.addEventListener('click',()=>speak('سلام، من لونا هستم. امروز با مهربانی و بدون عجله تمرین می‌کنیم. هر حرکتی ناراحتت کرد، متوقفش کن.'));
   document.getElementById('luna-voice-toggle')?.addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.');return}const r=new SR();r.lang='fa-IR';r.onresult=e=>{const s=e.results[0][0].transcript;if(/نفس|تنفس|دم|بازدم/.test(s))lunaCommand('breathe');else if(/کشش|دست/.test(s))lunaCommand('stretch');else if(/تعادل|درخت/.test(s))lunaCommand('tree');else if(/استراحت|آرام/.test(s))lunaCommand('relax');else if(/توقف|بس/.test(s))lunaCommand('stop');else speak('می‌توانی بگویی تنفس، کشش، تعادل، استراحت یا توقف.')} ;r.start()});
@@ -121,7 +124,19 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   let audioCtx=null,rainSource=null,rainGain=null;
   document.getElementById('nature-toggle')?.addEventListener('click',async e=>{try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(rainSource){rainSource.stop();rainSource=null;e.target.textContent='🌧 پخش صدای باران';return}const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.22;rainSource=audioCtx.createBufferSource();rainSource.buffer=buffer;rainSource.loop=true;const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=900;rainGain=audioCtx.createGain();rainGain.gain.value=(+(document.getElementById('nature-volume')?.value||35))/100*.12;rainSource.connect(filter).connect(rainGain).connect(audioCtx.destination);rainSource.start();e.target.textContent='⏸ توقف صدای باران'}catch{e.target.textContent='صدا در دسترس نیست'}});
   document.getElementById('nature-volume')?.addEventListener('input',e=>{if(rainGain)rainGain.gain.value=+e.target.value/100*.12});
-  window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.speechSynthesis)window.speechSynthesis.cancel()});
+  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();sceneHint('اتصال گرافیکی قطع شد؛ صفحه را دوباره بارگذاری کن.');},false);
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{buildRoom(room);requestAnimationFrame(resize);},false);
+  window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.speechSynthesis)window.speechSynthesis.cancel();else requestAnimationFrame(resize)});
   enter('library');animate();
   window.PurpleWorld={enter,lunaCommand,setLunaVisible,speak,pose,getRoom:()=>room};
+  } catch(error) {
+    console.error('Purple Moon 3D initialization failed:', error);
+    showSceneError('ساخت محیط سه‌بعدی در این مرورگر ممکن نشد. مرورگر را به‌روز کن یا از دستگاه دیگری امتحان کن.');
+  }
+
+  function showSceneError(message){
+    document.querySelectorAll('.scene-shell').forEach(shell=>{
+      shell.innerHTML = `<div class="scene-fallback"><div class="scene-fallback-icon">🌙</div><strong>جهان سه‌بعدی فعلاً در دسترس نیست</strong><p>${message}</p><button type="button" onclick="location.reload()">تلاش دوباره</button></div>`;
+    });
+  }
 })();

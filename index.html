@@ -75,5 +75,35 @@
   <nav class="mobile-nav"><button data-page="home">⌂<small>خانه</small></button><button data-page="planner">▦<small>برنامه</small></button><button data-page="habits">❋<small>عادت‌ها</small></button><button data-page="dream-ai">✧<small>دستیار</small></button><button data-page="settings">⚙<small>تنظیمات</small></button></nav>
   <div class="modal-backdrop" id="modal-backdrop"><div class="modal"><div class="modal-head"><h3 id="modal-title">افزودن</h3><button class="icon-btn" id="modal-close">×</button></div><form id="modal-form"><div id="modal-fields"></div><div class="button-row"><button class="primary-btn" type="submit">ذخیره</button><button class="secondary-btn" type="button" id="modal-cancel">انصراف</button></div></form></div></div>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js"></script><script src="extras.js"></script><script type="module" src="scene3d.js"></script>
+  <script src="app.js"></script><script src="extras.js"></script>
+  <script>
+    (function loadThreeAndWorld() {
+      const sources = [
+        'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
+        'https://unpkg.com/three@0.149.0/build/three.min.js'
+      ];
+      let index = 0;
+      function loadNext() {
+        if (index >= sources.length) {
+          document.querySelectorAll('.scene-shell').forEach(shell => {
+            shell.innerHTML = '<div class="scene-fallback"><div class="scene-fallback-icon">🌙</div><strong>اتصال به کتابخانه سه‌بعدی برقرار نشد</strong><p>برای نمایش اتاق‌ها اینترنت را بررسی کن و صفحه را دوباره بارگذاری کن.</p><button type="button" onclick="location.reload()">تلاش دوباره</button></div>';
+          });
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = sources[index++];
+        script.onload = () => {
+          const world = document.createElement('script');
+          world.src = 'scene3d.js';
+          world.onerror = () => document.querySelectorAll('.scene-shell').forEach(shell => {
+            shell.innerHTML = '<div class="scene-fallback"><strong>فایل محیط سه‌بعدی بارگذاری نشد</strong><p>مطمئن شو فایل scene3d.js در کنار index.html قرار دارد.</p></div>';
+          });
+          document.body.appendChild(world);
+        };
+        script.onerror = loadNext;
+        document.head.appendChild(script);
+      }
+      loadNext();
+    })();
+  </script>
 </body></html>
