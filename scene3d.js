@@ -157,15 +157,4 @@
         </div>`;
     });
   }
-})(); 
-  showSceneError(
-    'خطای واقعی: ' + details
-  );
-}
-
-  function showSceneError(message){
-    document.querySelectorAll('.scene-shell').forEach(shell=>{
-      shell.innerHTML = `<div class="scene-fallback"><div class="scene-fallback-icon">🌙</div><strong>جهان سه‌بعدی فعلاً در دسترس نیست</strong><p>${message}</p><button type="button" onclick="location.reload()">تلاش دوباره</button></div>`;
-    });
-  }
 })();
