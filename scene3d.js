@@ -128,15 +128,36 @@
   renderer.domElement.addEventListener('webglcontextrestored',()=>{buildRoom(room);requestAnimationFrame(resize);},false);
   window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.speechSynthesis)window.speechSynthesis.cancel();else requestAnimationFrame(resize)});
   enter('library');animate();
-  window.PurpleWorld={enter,lunaCommand,setLunaVisible,speak,pose,getRoom:()=> room 
-                     };
-  } catch(error) {
-  console.error('PURPLE MOON 3D ERROR:', error);
-  showSceneError(
-+  'ساخت محیط سه‌بعدی ناموفق بود: ' 
-   error?.message || String(error)
-   );
-  } 
+  window.PurpleWorld = {
+    enter,
+    lunaCommand,
+    setLunaVisible,
+    speak,
+    pose,
+    getRoom: () => room
+  };
+
+  } catch (error) {
+    console.error('PURPLE MOON 3D ERROR:', error);
+
+    showSceneError(
+      'ساخت محیط سه‌بعدی ناموفق بود: ' +
+      (error?.message || String(error))
+    );
+  }
+
+  function showSceneError(message) {
+    document.querySelectorAll('.scene-shell').forEach(shell => {
+      shell.innerHTML = `
+        <div class="scene-fallback">
+          <div class="scene-fallback-icon">🌙</div>
+          <strong>جهان سه‌بعدی فعلاً در دسترس نیست</strong>
+          <p>${message}</p>
+          <button type="button" onclick="location.reload()">تلاش دوباره</button>
+        </div>`;
+    });
+  }
+})(); 
   showSceneError(
     'خطای واقعی: ' + details
   );
